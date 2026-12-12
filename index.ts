@@ -15,6 +15,7 @@ import {
   settledAtFromSignal,
   type SessionLifecycleInput,
 } from "./lifecycle";
+import { maxSessionsFromSettings, spawnLimitReason } from "./limits";
 
 const POLL_MS = 5_000;
 const SUBMIT_DELAY_MS = 700;
@@ -566,6 +567,15 @@ export default function codexSupervisor(pi: ExtensionAPI) {
     const suffix = (selectedModel || "agent").replace(/[^a-zA-Z0-9._-]/g, "-");
     const session = name?.trim() || `codex-${suffix}`;
     if (sessions.includes(session)) throw new Error(`tmux session already exists: ${session}`);
+    // Only this supervisor's live spawned sessions count; closed ones free a slot.
+    const owner = ctx.sessionManager.getSessionId();
+    const mine: string[] = [];
+    for (const existing of sessions) {
+      const metadata = await readSessionMetadata(existing);
+      if (metadata.managed && metadata.owner === owner) mine.push(existing);
+    }
+    const limitReason = spawnLimitReason(maxSessionsFromSettings(pi.getSettings()), mine);
+    if (limitReason) throw new Error(limitReason);
     const cwd = dir?.trim() || ctx.cwd;
     // Codex runs the notify program when a turn completes. It needs no hook
     // trust review, unlike a Stop hook passed on the command line. This

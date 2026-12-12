@@ -71,6 +71,23 @@ Two details matter:
 - Codex also reports its internal thread-title turn, which ends a few seconds into the first real turn. The supervisor therefore ignores the signal while the pane still shows `esc to interrupt`, and never starts the auto-close clock before the last time it saw the pane active.
 - `notify` is used instead of a `Stop` hook because a hook passed on the command line opens a "Hooks need review" dialog on every start.
 
+## Limit how many sessions it spawns
+
+By default there is no limit. To cap how many Codex sessions one supervisor can
+spawn, set `codexSupervisor.maxSessions`:
+
+```json
+{
+  "codexSupervisor": { "maxSessions": 4 }
+}
+```
+
+- **Everywhere:** put it in `~/.pi/agent/settings.json`.
+- **One project:** put it in that project's `.pi/settings.json`. This overrides
+  the global value.
+- Only live sessions this supervisor spawned count; closing one frees a slot.
+  Unset, `0` or anything other than a positive whole number means unlimited.
+
 ## Limits
 
 - State detection is pattern matching on terminal text. It can misread a pane, so validate a worker's result before closing it.
